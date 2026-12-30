@@ -3,6 +3,7 @@
  *
  * - `.js-mail-editor`: the body textarea, turned into the Summernote editor;
  * - `.js-mail-placeholders [data-event]`: the placeholder menu of each event; the menu of the chosen event is shown;
+ * - `.js-mail-type`: the type of the template; `[data-mail-type]` lists the types that use the block;
  * - `[data-placeholder]`: a placeholder; a click puts it where the cursor was, in the subject or in the body;
  * - `[data-mail-preview]`: posts the form to its `data-url` and shows the answer in the modal `data-target`.
  */
@@ -18,7 +19,8 @@
 			height: 300,
 			callbacks: {
 				onFocus: function () { target = null; },
-				onChange: function (contents) { $editor.val(contents); }
+				onChange: function (contents) { $editor.val(contents); },
+				onImageUpload: function (files) { xpbl4MailEditor.insertImages($editor, files, 600); }
 			}
 		});
 
@@ -31,6 +33,15 @@
 		}
 		$event.on('change', showPlaceholders);
 		showPlaceholders();
+
+		var $type = $form.find('.js-mail-type');
+		function showTypeFields() {
+			$form.find('[data-mail-type]').each(function () {
+				$(this).toggle($(this).data('mail-type').split(' ').indexOf($type.val()) !== -1);
+			});
+		}
+		$type.on('change', showTypeFields);
+		showTypeFields();
 
 		$form.on('click', '[data-placeholder]', function (e) {
 			e.preventDefault();

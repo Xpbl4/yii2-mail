@@ -20,6 +20,7 @@ $this->params['breadcrumbs'][] = $this->title;
 		'columns' => [
 			['attribute' => 'recipient', 'value' => 'to'],
 			['attribute' => 'subject', 'format' => 'raw', 'value' => function ($model) { return Html::a(Html::encode($model->subject), ['view', 'id' => $model->id]); }],
+			['label' => Yii::t('xpbl4/mail', 'Written by'), 'value' => function ($model) use ($notifier) { return $model->event === null ? $notifier->getAuthorName($model->created_by) : Yii::t('xpbl4/mail', 'Automatic'); }],
 			['attribute' => 'status', 'value' => 'statusLabel', 'filter' => MailMessage::statusLabels()],
 			['attribute' => 'event', 'value' => function ($model) use ($notifier) { $labels = $notifier->getEventLabels(); return isset($labels[$model->event]) ? $labels[$model->event] : $model->event; }, 'filter' => $notifier->getEventLabels()],
 			'created_at:datetime',

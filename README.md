@@ -59,8 +59,45 @@ Send an event:
 Yii::$app->notifier->notify('user.created', ['user' => $user]);
 ```
 
-A placeholder `{user.name}` is read from the parameters with `ArrayHelper::getValue()`. Values are HTML-encoded in the body; a placeholder with no value is left as it is.
+A placeholder `{user.name}` is read from the parameters with `ArrayHelper::getValue()`. Values are HTML-encoded in the body; a placeholder of the event with no value becomes empty, an unknown one is left as it is.
 The template body is filtered with `HtmlPurifier` when it is saved.
+
+## Template types
+
+- `auto` – sent by the application on an event, to the recipients of the template.
+- `personal` – a person starts a new message from it; only its author sees it.
+- `group` – the same, shared with a group (an office, a team).
+- `system` – a message the application needs, for example a password reset. It is always active, goes only to the person it concerns, is sent at once, and its text is not kept in the log.
+
+A system event has its own recipient and default text, so it works without a saved template:
+
+```php
+'user.password-reset' => [
+    'label' => 'Password reset',
+    'system' => true,
+    'recipient' => function (array $params) { return [$params['user']->email => $params['user']->name]; },
+    'subject' => 'Password reset',
+    'body' => '<p>Reset your password: <a href="{link}">{link}</a></p>',
+    'placeholders' => ['link' => 'Link'],
+],
+```
+
+## New message
+
+```php
+'contacts' => function ($search) { /* [email => name] offered in "To" */ },
+'replyTo' => function () { /* [email => 'Name <email>'] the choices of "From": the recipient sees the name, the answers go to the email; the first one by default */ },
+'signatures' => function () { /* [email => text] the saved signatures of the choices of "From"; without one: "Warm regards" and the name */ },
+'groups' => function () { /* [id => name] the groups of the current user */ },
+'groupLabel' => 'Office',
+'authorName' => function ($id) { /* the name of the user who wrote a message */ },
+```
+
+The signature is HTML: bold, italic, links and pictures. The form shows it under the message, and the person may change it for this message.
+A settings form edits it with `$form->field($model, 'signature')->widget(\xpbl4\mail\SignatureInput::class)`; `Notifier::filterSignature()` returns the text to save, null for an empty or the default one. A picture needs a column larger than `TEXT`.
+The pictures of a message are attached to the mail, so mail programs show them. The view of the notifier gets it as `$params['signature']`.
+An event may have its own one: `'signature' => function (array $params) { /* text or null */ }`.
+A recipient with a `group` is shown in the column of its group in the template form.
 
 ## Admin screens
 
@@ -73,5 +110,6 @@ The template body is filtered with `HtmlPurifier` when it is saved.
 ],
 ```
 
-Routes: `mail/template` (templates: create, edit, preview, delete) and `mail/message` (the log: view, send again).
+Routes: `mail/template` (templates: create, edit, preview, delete), `mail/message` (the log: view, send again) and `mail/message/create` (a new message).
+`systemRoles` limits who may see and edit the system templates.
 Set the module's `viewPath` to use your own views.

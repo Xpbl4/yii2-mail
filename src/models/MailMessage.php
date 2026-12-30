@@ -11,14 +11,17 @@ use yii\db\ActiveRecord;
  *
  * @property int $id
  * @property int|null $template_id
- * @property string $event
+ * @property string|null $event null when a person wrote the message
  * @property string $recipient
  * @property string|null $recipient_name
+ * @property string|null $reply_to the person the message is from: the answers go to this email
+ * @property string|null $reply_to_name the recipient sees this name as the sender
  * @property string $subject
  * @property string|null $body
  * @property int $status
  * @property string|null $error
  * @property int $created_at
+ * @property int|null $created_by the user who wrote the message
  * @property int|null $sent_at
  *
  * @property MailTemplate|null $template
@@ -54,10 +57,10 @@ class MailMessage extends ActiveRecord
 	public function rules()
 	{
 		return [
-			[['event', 'recipient', 'subject', 'status'], 'required'],
-			[['template_id', 'status'], 'integer'],
-			[['recipient'], 'email'],
-			[['event', 'recipient', 'recipient_name', 'subject'], 'string', 'max' => 255],
+			[['recipient', 'subject', 'status'], 'required'],
+			[['template_id', 'status', 'created_by'], 'integer'],
+			[['recipient', 'reply_to'], 'email'],
+			[['event', 'recipient', 'recipient_name', 'reply_to_name', 'subject'], 'string', 'max' => 255],
 			[['body', 'error'], 'string'],
 		];
 	}
@@ -74,11 +77,14 @@ class MailMessage extends ActiveRecord
 			'recipient' => Yii::t('xpbl4/mail', 'To'),
 			'to' => Yii::t('xpbl4/mail', 'To'),
 			'recipient_name' => Yii::t('xpbl4/mail', 'Recipient name'),
+			'reply_to' => Yii::t('xpbl4/mail', 'From'),
+			'from' => Yii::t('xpbl4/mail', 'From'),
 			'subject' => Yii::t('xpbl4/mail', 'Subject'),
 			'body' => Yii::t('xpbl4/mail', 'Body'),
 			'status' => Yii::t('xpbl4/mail', 'Status'),
 			'error' => Yii::t('xpbl4/mail', 'Error'),
 			'created_at' => Yii::t('xpbl4/mail', 'Created'),
+			'created_by' => Yii::t('xpbl4/mail', 'Written by'),
 			'sent_at' => Yii::t('xpbl4/mail', 'Sent'),
 		];
 	}
@@ -115,6 +121,14 @@ class MailMessage extends ActiveRecord
 	}
 
 	/**
+	 * @return string|null the person the message is from: `Name <email>`, or the email when there is no name
+	 */
+	public function getFrom()
+	{
+		return $this->reply_to_name ? $this->reply_to_name.' <'.$this->reply_to.'>' : $this->reply_to;
+	}
+
+	/**
 	 * @return bool whether the message waits in the queue and may be cancelled
 	 */
 	public function canCancel()
@@ -123,11 +137,11 @@ class MailMessage extends ActiveRecord
 	}
 
 	/**
-	 * @return bool whether the message may be sent again
+	 * @return bool whether the message may be sent again; the text of a system message is not kept
 	 */
 	public function canResend()
 	{
-		return (int)$this->status !== self::STATUS_QUEUED;
+		return (int)$this->status !== self::STATUS_QUEUED && $this->body !== null;
 	}
 
 	/**

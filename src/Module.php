@@ -24,6 +24,9 @@ class Module extends \yii\base\Module
 	/** @var array roles allowed to use the screens */
 	public $roles = ['@'];
 
+	/** @var array|null roles allowed to see and edit the system templates; null allows everyone who may use the screens */
+	public $systemRoles;
+
 	/** @var string */
 	public $defaultRoute = 'template';
 
@@ -49,6 +52,19 @@ class Module extends \yii\base\Module
 				'basePath' => '@xpbl4/mail/messages',
 			];
 		}
+	}
+
+	/**
+	 * @return bool whether the current user may see and edit the system templates
+	 */
+	public function canManageSystem()
+	{
+		if ($this->systemRoles === null) return true;
+		foreach ($this->systemRoles as $role) {
+			if (Yii::$app->user->can($role)) return true;
+		}
+
+		return false;
 	}
 
 	/**
